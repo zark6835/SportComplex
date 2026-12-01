@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block content %}
+<h1>Платежі за {{ day.strftime('%d.%m.%Y') }}</h1>
+<div class="card"><table><tr><th>Час</th><th>Клієнт</th><th>Послуга</th><th>Опис</th><th>Спосіб</th><th class="num">Сума, грн</th><th></th></tr>
+{% for p in rows %}<tr style="{{ 'opacity:.5' if p.reversed }}"><td>{{ p.created_at.strftime('%H:%M') }}</td><td>{{ p.client.full_name if p.client else '-' }}</td><td>{{ labels[p.service] }}</td><td>{{ p.description }}</td><td>{{ methods[p.method] }}</td><td class="num">{{ '%.2f'|format(p.amount) }}</td>
+<td>{% if p.reversed %}<span class="badge err" title="{{ p.reversal_comment }}">сторновано</span>{% elif can(user, 'payments.reverse') %}<form class="row" method="post" action="/payments/{{ p.id }}/reverse"><input name="comment" placeholder="Причина" size="12" required><button class="btn danger sm">Сторно</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">Платежів немає</td></tr>{% endfor %}</table></div>
+{% endblock %}

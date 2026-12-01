@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block content %}
+<h1>Журнал дій</h1>
+<div class="card"><table><tr><th>Час</th><th>Користувач</th><th>Дія</th><th>Деталі</th></tr>
+{% for r in rows %}<tr><td>{{ r.ts.strftime('%d.%m.%Y %H:%M:%S') }}</td><td>{{ names.get(r.user_id, '-') }}</td><td><code>{{ r.action }}</code></td><td>{{ r.details }}</td></tr>{% endfor %}</table></div>
+{% endblock %}

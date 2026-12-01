@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% block content %}
+{% set st = {'active':('ok','активний'),'frozen':('info','заморожено'),'expired':('err','завершився')} %}
+{% set mt = {'cash':'Готівка','card':'Картка','online':'Онлайн'} %}
+<h1>{{ client.full_name }} <span class="badge info">{{ client.card_number }}</span>
+  {% if not client.is_active %}<span class="badge">деактивовано</span>{% endif %}</h1>
+<div class="grid g3">
+  <div class="card"><h2>Дані клієнта</h2><table>
+    <tr><td class="muted">Телефон</td><td>{{ client.phone }}</td></tr>
+    <tr><td class="muted">E-mail</td><td>{{ client.email or '-' }}</td></tr>
+    <tr><td class="muted">Дата народження</td><td>{{ client.birth_date.strftime('%d.%m.%Y') if client.birth_date else '-' }}</td></tr>
+    <tr><td class="muted">Мед. довідка (басейн)</td><td>{% if client.medical_cert_until and client.medical_cert_until >= today %}<span class="badge ok">до {{ client.medical_cert_until.strftime('%d.%m.%Y') }}</span>{% else %}<span class="badge err">немає</span>{% endif %}</td></tr>
+    <tr><td class="muted">Зареєстровано</td><td>{{ client.created_at.strftime('%d.%m.%Y') }}</td></tr></table>
+    <form method="post" action="/clients/{{ client.id }}/medical" class="row" style="margin-top:10px">
+      <div><label>Довідка дійсна до</label><input type="date" name="valid_until" required></div><button class="btn sec sm">Зберегти</button></form>
+  </div>
+  <div class="card"><h2>Оформити абонемент</h2>
+    <form method="post" action="/clients/{{ client.id }}/memberships">
+      <label>Тип абонемента</label><select name="type_id" style="width:100%;margin-bottom:8px">
+      {% for t in types %}<option value="{{ t.id }}">{{ t.name }} - {{ '%.0f'|format(t.price) }} грн</option>{% endfor %}</select>
+      <label>Спосіб оплати</label><select name="method" style="width:100%;margin-bottom:12px">
+        <option value="cash">Готівка</option><option value="card">Картка</option></select>
+      <button class="btn" {{ 'disabled' if not client.is_active }}>Оформити й прийняти оплату</button></form>
+  </div>
+  <div class="card"><h2>Останні платежі</h2><table>
+    {% for p in payments %}<tr><td>{{ p.created_at.strftime('%d.%m') }}</td><td>{{ p.description }}</td><td class="num">{{ '%.0f'|format(p.amount) }}</td></tr>
+    {% else %}<tr><td class="muted">Немає</td></tr>{% endfor %}</table></div>
+</div>
+<div class="card"><h2>Абонементи</h2><table>
+  <tr><th>№</th><th>Тип</th><th>Зони</th><th>Діє</th><th class="num">Залишок</th><th>Статус</th><th></th></tr>
+  {% for m in memberships %}<tr><td>{{ m.id }}</td><td>{{ m.type.name }}</td><td class="muted">{{ m.type.zones|map(attribute='name')|join(', ') }}</td>
+    <td>{{ m.start_date.strftime('%d.%m.%Y') }} - {{ m.end_date.strftime('%d.%m.%Y') }}</td>
+    <td class="num">{{ '∞' if m.visits_left is none else m.visits_left }}</td>
+    <td>{% set s = st[m.status.value] %}<span class="badge {{ s[0] }}">{{ s[1] }}{% if m.frozen_until and m.status.value=='frozen' %} до {{ m.frozen_until.strftime('%d.%m') }}{% endif %}</span></td>
+    <td>{% if m.status.value == 'active' and m.type.mode.value != 'single' %}<form class="inline" method="post" action="/memberships/{{ m.id }}/freeze"><input name="days" type="number" min="1" max="30" value="7" style="width:56px"> <button class="btn sec sm">Заморозити</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="7" class="muted">Абонементів немає</td></tr>{% endfor %}</table></div>
+<div class="grid g3">
+  <div class="card"><h2>Історія відвідувань</h2><table>{% for v in visits %}<tr><td>{{ v.ts.strftime('%d.%m %H:%M') }}</td><td>{{ v.zone.name }}</td></tr>{% else %}<tr><td class="muted">Немає</td></tr>{% endfor %}</table></div>
+  <div class="card"><h2>Бронювання</h2><table>{% for b in bookings %}<tr><td>{{ b.start.strftime('%d.%m %H:%M') }}</td><td>{{ b.zone.name }}</td><td>{% if b.status=='cancelled' %}<span class="badge">скасовано</span>{% endif %}</td></tr>{% else %}<tr><td class="muted">Немає</td></tr>{% endfor %}</table></div>
+  <div class="card"><h2>Прокат інвентарю</h2><table>{% for r in rentals %}<tr><td>{{ r.issued_at.strftime('%d.%m') }}</td><td>{{ r.item.name }}</td><td>{% if r.returned_at %}<span class="badge ok">повернено</span>{% else %}<span class="badge warn">у клієнта</span>{% endif %}</td></tr>{% else %}<tr><td class="muted">Немає</td></tr>{% endfor %}</table></div>
+</div>
+{% if client.is_active %}<form method="post" action="/clients/{{ client.id }}/deactivate"><button class="btn danger sm">Деактивувати картку</button></form>{% endif %}
+{% endblock %}

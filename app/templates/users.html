@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block content %}
+{% set rn = {'admin':'Адміністратор рецепції','manager':'Керівник','trainer':'Тренер','client':'Клієнт','tech':'Технічний адміністратор'} %}
+<h1>Персонал і облікові записи</h1>
+<div class="grid" style="grid-template-columns:2fr 1fr"><div class="card"><table><tr><th>Логін</th><th>ПІБ</th><th>Роль</th><th>Статус</th><th></th></tr>
+{% for u in users %}<tr><td>{{ u.username }}</td><td>{{ u.full_name }}</td><td>{{ rn[u.role.value] }}</td><td>{% if u.is_active %}<span class="badge ok">активний</span>{% else %}<span class="badge err">заблоковано</span>{% endif %}</td>
+<td><form class="inline" method="post" action="/users/{{ u.id }}/toggle"><button class="btn sec sm">{{ 'Заблокувати' if u.is_active else 'Розблокувати' }}</button></form></td></tr>{% endfor %}</table></div>
+<div class="card"><h2>Новий працівник</h2><form method="post" action="/users">
+<label>Логін</label><input name="username" required style="width:100%;margin-bottom:8px"><label>ПІБ</label><input name="full_name" required style="width:100%;margin-bottom:8px">
+<label>Пароль (від 8 символів)</label><input name="password" type="password" required style="width:100%;margin-bottom:8px">
+<label>Роль</label><select name="role" style="width:100%;margin-bottom:8px">{% for r in ['admin','trainer','manager','tech'] %}<option value="{{ r }}">{{ rn[r] }}</option>{% endfor %}</select>
+<label>Тренер (для ролі «Тренер»)</label><select name="trainer_id" style="width:100%;margin-bottom:12px"><option value="">-</option>{% for t in trainers %}<option value="{{ t.id }}">{{ t.full_name }}</option>{% endfor %}</select>
+<button class="btn">Створити</button></form></div></div>
+{% endblock %}

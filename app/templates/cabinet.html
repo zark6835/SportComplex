@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block content %}
+<h1>Вітаємо, {{ client.full_name.split()[1] if client.full_name.split()|length > 1 else client.full_name }}!</h1>
+<div class="grid g2">
+<div class="card"><h2>Мої абонементи</h2><table><tr><th>Тип</th><th>Діє до</th><th class="num">Залишок</th></tr>
+{% for m in memberships %}<tr><td>{{ m.type.name }}</td><td>{{ m.end_date.strftime('%d.%m.%Y') }}{% if m.end_date < today %} <span class="badge err">завершився</span>{% endif %}</td><td class="num">{{ '∞' if m.visits_left is none else m.visits_left }}</td></tr>{% else %}<tr><td class="muted">Абонементів немає</td></tr>{% endfor %}</table>
+<p class="muted">Клубна картка {{ client.card_number }}. Медична довідка: {% if client.medical_cert_until and client.medical_cert_until >= today %}до {{ client.medical_cert_until.strftime('%d.%m.%Y') }}{% else %}немає{% endif %}</p></div>
+<div class="card"><h2>Мої бронювання</h2><table>{% for b in my_bookings %}<tr><td>{{ b.start.strftime('%d.%m %H:%M') }}-{{ b.end.strftime('%H:%M') }}</td><td>{{ b.zone.name }}</td><td><form class="inline" method="post" action="/bookings/{{ b.id }}/cancel"><button class="btn danger sm">Скасувати</button></form></td></tr>{% else %}<tr><td class="muted">Немає майбутніх бронювань</td></tr>{% endfor %}</table></div>
+</div>
+<div class="card"><h2>Онлайн-бронювання</h2>
+<form class="row" method="get"><div><label>Зона</label><select name="zone_id">{% for z in zones %}<option value="{{ z.id }}" {{ 'selected' if z.id == zone.id }}>{{ z.name }} - {{ '%.0f'|format(z.hourly_price) }} грн/год</option>{% endfor %}</select></div>
+<div><label>Дата</label><input type="date" name="day" value="{{ day }}"></div><button class="btn sec">Показати вільний час</button></form>
+<p class="muted">Вільні інтервали ({{ zone.name }}, {{ day.strftime('%d.%m.%Y') }}), 1 година:</p>
+<div class="slots">{% for s in slots %}<form method="post" action="/cabinet/book"><input type="hidden" name="zone_id" value="{{ zone.id }}"><input type="hidden" name="start" value="{{ s.isoformat() }}"><button class="btn sm">{{ s.strftime('%H:%M') }}</button></form>{% else %}<span class="muted">Вільних інтервалів немає</span>{% endfor %}</div></div>
+<div class="grid g2">
+<div class="card"><h2>Групові тренування</h2><table>{% for s in upcoming %}<tr><td>{{ s.start.strftime('%d.%m %H:%M') }}</td><td>{{ s.title }}<br><span class="muted">{{ s.trainer.full_name }}, {{ s.zone.name }}</span></td><td class="num">{{ s.max_participants - s.enrollments|length }} місць</td>
+<td>{% if s.id in my_sessions %}<span class="badge ok">ви записані</span>{% elif s.enrollments|length < s.max_participants %}<form method="post" action="/cabinet/enroll/{{ s.id }}"><button class="btn sm">Записатися ({{ '%.0f'|format(s.price) }} грн)</button></form>{% endif %}</td></tr>{% else %}<tr><td class="muted">Немає</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>Історія відвідувань</h2><table>{% for v in visits %}<tr><td>{{ v.ts.strftime('%d.%m.%Y %H:%M') }}</td><td>{{ v.zone.name }}</td></tr>{% else %}<tr><td class="muted">Немає</td></tr>{% endfor %}</table></div>
+</div>
+{% endblock %}

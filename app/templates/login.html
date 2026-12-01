@@ -1,0 +1,10 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><title>Вхід - SportComplex</title>
+<link rel="stylesheet" href="/static/style.css"></head>
+<body><div class="login-wrap"><form class="login" method="post" action="/login">
+  <div class="logo" style="color:#0b3b38;padding:0;font-size:24px">Sport<span style="color:#0f766e">Complex</span></div>
+  <p class="muted" style="margin-top:4px">Інформаційна система спортивного комплексу</p>
+  {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+  <label>Логін</label><input name="username" value="{{ username or '' }}" autofocus required>
+  <label>Пароль</label><input name="password" type="password" required>
+  <button class="btn" style="width:100%">Увійти</button>
+</form></div></body></html>

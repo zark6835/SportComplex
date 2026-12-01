@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block content %}
+<h1>Розклад зон на {{ day.strftime('%d.%m.%Y') }}</h1>
+<div class="row" style="margin-bottom:12px"><a class="btn sec sm" href="/schedule?day={{ prev }}">← {{ prev.strftime('%d.%m') }}</a>
+  <form method="get" class="row"><input type="date" name="day" value="{{ day }}"><button class="btn sm">Показати</button></form>
+  <a class="btn sec sm" href="/schedule?day={{ next }}">{{ next.strftime('%d.%m') }} →</a>
+  <span class="legend muted"><span style="background:#bfdbfe"></span>бронювання <span style="background:#fde68a"></span>тренування <span style="background:#e5e7eb"></span>зачинено</span></div>
+<div class="card" style="overflow-x:auto"><table class="sched"><tr><th style="width:150px">Зона</th>{% for h in hours %}<th>{{ h }}</th>{% endfor %}</tr>
+{% for z in zones %}<tr><td class="zone">{{ z.name }}</td>
+  {% for h in hours %}{% set c = cells[(z.id, h)] %}
+    {% if c.closed %}<td class="closed"></td>{% elif c.busy %}<td class="busy-{{ c.busy.kind }}" title="{{ c.busy.title }} {{ c.busy.start.strftime('%H:%M') }}-{{ c.busy.end.strftime('%H:%M') }}">{{ c.busy.title.split()[0] if c.first else '' }}</td>{% else %}<td></td>{% endif %}
+  {% endfor %}</tr>{% endfor %}</table></div>
+{% if can(user, 'bookings.manage') %}
+<div class="grid g2">
+<div class="card"><h2>Нове бронювання</h2>
+  <form method="post" action="/bookings" class="row"><input type="hidden" name="day" value="{{ day }}">
+    <div><label>Зона</label><select name="zone_id">{% for z in zones %}<option value="{{ z.id }}">{{ z.name }} ({{ '%.0f'|format(z.hourly_price) }} грн/год)</option>{% endfor %}</select></div>
+    <div><label>Клієнт</label><select name="client_id">{% for c in clients %}<option value="{{ c.id }}">{{ c.full_name }}</option>{% endfor %}</select></div>
+    <div><label>Початок</label><input type="time" name="start" value="18:00" step="1800"></div>
+    <div><label>Тривалість</label><select name="duration"><option value="60">1 год</option><option value="90">1,5 год</option><option value="120">2 год</option></select></div>
+    <div><label>Оплата</label><select name="method"><option value="cash">Готівка</option><option value="card">Картка</option></select></div>
+    <button class="btn">Забронювати</button></form></div>
+<div class="card"><h2>Записи на день</h2><table>
+  {% for z in zones %}{% for e in grid.get(z.id, []) %}<tr><td>{{ e.start.strftime('%H:%M') }}-{{ e.end.strftime('%H:%M') }}</td><td>{{ z.name }}</td><td>{{ e.title }}</td>
+    <td>{% if e.kind == 'booking' %}<form class="inline" method="post" action="/bookings/{{ e.id }}/cancel"><button class="btn danger sm">Скасувати</button></form>{% else %}<span class="badge warn">тренування</span>{% endif %}</td></tr>{% endfor %}{% endfor %}</table></div>
+</div>{% endif %}
+{% endblock %}
