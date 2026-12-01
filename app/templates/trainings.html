@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block content %}
+<h1>{{ 'Мої заняття' if user.role.value == 'trainer' else 'Тренування' }}</h1>
+{% if can(user, 'trainings.manage') %}
+<div class="card"><h2>Запланувати заняття</h2><form method="post" action="/trainings" class="row">
+  <div><label>Назва</label><input name="title" value="Функціональний тренінг" required></div>
+  <div><label>Тренер</label><select name="trainer_id">{% for t in trainers %}<option value="{{ t.id }}">{{ t.full_name }}</option>{% endfor %}</select></div>
+  <div><label>Зона</label><select name="zone_id">{% for z in zones %}<option value="{{ z.id }}">{{ z.name }}</option>{% endfor %}</select></div>
+  <div><label>Дата</label><input type="date" name="day" value="{{ today }}"></div>
+  <div><label>Початок</label><input type="time" name="start" value="19:00"></div>
+  <div><label>Хв</label><input type="number" name="duration" value="60" style="width:64px"></div>
+  <div><label>Місць</label><input type="number" name="max_participants" value="10" style="width:56px"></div>
+  <div><label>Ціна</label><input type="number" name="price" value="150" style="width:70px"></div>
+  <div><label><input type="checkbox" name="is_group" value="true" checked> групове</label></div>
+  <button class="btn">Запланувати</button></form></div>{% endif %}
+<div class="card"><table><tr><th>Дата і час</th><th>Заняття</th><th>Тренер</th><th>Зона</th><th>Учасники</th><th>Статус</th><th>Дії</th></tr>
+{% for s in sessions %}<tr>
+  <td>{{ s.start.strftime('%d.%m %H:%M') }}-{{ s.end.strftime('%H:%M') }}</td><td>{{ s.title }} <span class="muted">{{ 'група' if s.is_group else 'індив.' }}</span></td>
+  <td>{{ s.trainer.full_name }}</td><td>{{ s.zone.name }}</td>
+  <td>{{ s.enrollments|length }}/{{ s.max_participants }}{% if user.role.value == 'trainer' %}<br><span class="muted">{{ s.enrollments|map(attribute='client.full_name')|join(', ') }}</span>{% endif %}</td>
+  <td>{% if s.status == 'done' %}<span class="badge ok">проведено ({{ s.enrollments|selectattr('attended')|list|length }} присутні)</span>{% elif s.status == 'cancelled' %}<span class="badge">скасовано</span>{% else %}<span class="badge info">заплановано</span>{% endif %}</td>
+  <td>{% if user.role.value == 'trainer' and s.status == 'planned' and s.start <= now %}
+      <form method="post" action="/trainings/{{ s.id }}/confirm">{% for e in s.enrollments %}<label style="color:var(--ink)"><input type="checkbox" name="attended" value="{{ e.client_id }}" checked> {{ e.client.full_name }}</label>{% endfor %}
+      <button class="btn sm">Підтвердити проведення</button></form>
+    {% elif can(user, 'bookings.manage') and s.status == 'planned' and s.enrollments|length < s.max_participants %}
+      <form class="row" method="post" action="/trainings/{{ s.id }}/enroll"><select name="client_id">{% for c in clients %}<option value="{{ c.id }}">{{ c.full_name }}</option>{% endfor %}</select><button class="btn sec sm">Записати</button></form>{% endif %}</td>
+</tr>{% else %}<tr><td colspan="7" class="muted">Занять немає</td></tr>{% endfor %}</table></div>
+{% endblock %}

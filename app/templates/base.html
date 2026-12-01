@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}SportComplex{% endblock %}</title><link rel="stylesheet" href="/static/style.css"></head>
+<body><div class="layout">
+<aside class="sidebar">
+  <div class="logo">Sport<span>Complex</span></div>
+  {% set role_names = {'admin':'Адміністратор рецепції','manager':'Керівник','trainer':'Тренер','client':'Клієнт','tech':'Технічний адміністратор'} %}
+  <div class="role">{{ role_names[user.role.value] }}</div>
+  {% set p = request.url.path %}
+  <nav>
+    {% if user.role.value in ['admin','manager'] %}
+      <a href="/" class="{{ 'active' if p == '/' }}">Головна</a>
+      <a href="/checkin" class="{{ 'active' if p.startswith('/checkin') }}">Відмітка відвідування</a>
+      <a href="/clients" class="{{ 'active' if p.startswith('/clients') }}">Клієнти</a>
+    {% endif %}
+    {% if can(user, 'schedule.view') and user.role.value != 'client' %}<a href="/schedule" class="{{ 'active' if p.startswith('/schedule') }}">Розклад і бронювання</a>{% endif %}
+    {% if user.role.value in ['admin','manager','trainer'] %}<a href="/trainings" class="{{ 'active' if p.startswith('/trainings') }}">Тренування</a>{% endif %}
+    {% if user.role.value in ['manager','trainer'] %}<a href="/payroll" class="{{ 'active' if p.startswith('/payroll') }}">Оплата тренерів</a>{% endif %}
+    {% if can(user, 'inventory') %}<a href="/inventory" class="{{ 'active' if p.startswith('/inventory') }}">Інвентар і прокат</a>{% endif %}
+    {% if can(user, 'payments') %}<a href="/payments" class="{{ 'active' if p.startswith('/payments') }}">Платежі</a>{% endif %}
+    {% if can(user, 'reports.daily') %}<a href="/reports" class="{{ 'active' if p.startswith('/reports') }}">Звіти{% if can(user,'reports.analytics') %} та аналітика{% endif %}</a>{% endif %}
+    {% if can(user, 'users.manage') %}<a href="/users" class="{{ 'active' if p.startswith('/users') }}">Персонал</a>{% endif %}
+    {% if can(user, 'audit.view') %}<a href="/audit" class="{{ 'active' if p.startswith('/audit') }}">Журнал дій</a>{% endif %}
+    {% if can(user, 'cabinet') %}<a href="/cabinet" class="{{ 'active' if p.startswith('/cabinet') }}">Мій кабінет</a>{% endif %}
+  </nav>
+  <div class="user">{{ user.full_name }}<br><a href="/logout" style="color:#5eead4">Вийти</a></div>
+</aside>
+<main>
+  {% for m in messages %}<div class="flash {{ m.kind }}">{{ m.text }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main></div></body></html>

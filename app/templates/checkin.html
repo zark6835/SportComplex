@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block content %}
+<h1>Відмітка відвідування</h1>
+<div class="card"><form class="row" method="get"><div><label>Клубна картка, телефон або ПІБ</label><input name="q" value="{{ q }}" size="36" autofocus></div><button class="btn">Знайти</button></form></div>
+{% if result %}<div class="result {{ 'ok' if result.ok else 'err' }}"><b>{{ result.client }} → {{ result.zone }}</b><br>{{ result.text }}</div><br>{% endif %}
+{% if found %}<div class="card"><table><tr><th>Картка</th><th>Клієнт</th><th>Абонементи</th><th>Пропустити в зону</th></tr>
+{% for c in found %}<tr><td>{{ c.card_number }}</td><td><a href="/clients/{{ c.id }}">{{ c.full_name }}</a></td>
+  <td>{% for m in c.memberships if m.status.value == 'active' %}<span class="badge info">{{ m.type.name }}{% if m.visits_left is not none %}: {{ m.visits_left }}{% endif %}</span> {% else %}<span class="muted">немає чинних</span>{% endfor %}</td>
+  <td><form class="row" method="post" action="/checkin"><input type="hidden" name="client_id" value="{{ c.id }}">
+    <select name="zone_id">{% for z in zones %}<option value="{{ z.id }}">{{ z.name }}</option>{% endfor %}</select>
+    <button class="btn sm">Відмітити</button></form></td></tr>{% endfor %}</table></div>
+{% elif q %}<div class="card muted">Клієнта не знайдено</div>{% endif %}
+{% endblock %}

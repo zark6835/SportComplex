@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% block content %}
+{% set cond = {'good':('ok','справний'),'worn':('warn','зношений'),'broken':('err','несправний')} %}
+{% set stat = {'available':('ok','на складі'),'rented':('info','у прокаті'),'repair':('err','у ремонті')} %}
+<h1>Інвентар і прокат</h1>
+<div class="grid g2">
+<div class="card"><h2>Видача інвентарю</h2><form method="post" action="/inventory/issue" class="row">
+  <div><label>Інвентар</label><select name="item_id">{% for i in items if i.status.value == 'available' %}<option value="{{ i.id }}">{{ i.inventory_number }} {{ i.name }}</option>{% endfor %}</select></div>
+  <div><label>Клієнт</label><select name="client_id">{% for c in clients %}<option value="{{ c.id }}">{{ c.full_name }}</option>{% endfor %}</select></div>
+  <div><label>Годин</label><input type="number" name="hours" value="2" min="1" max="12" style="width:60px"></div>
+  <div><label>Оплата</label><select name="method"><option value="cash">Готівка</option><option value="card">Картка</option></select></div>
+  <button class="btn">Видати</button></form></div>
+<div class="card"><h2>Залишки</h2><table><tr><th>Найменування</th><th class="num">Усього</th><th class="num">На складі</th><th class="num">У прокаті</th><th class="num">Ремонт</th></tr>
+{% for s in summary %}<tr><td>{{ s.name }}</td><td class="num">{{ s.total }}</td><td class="num">{{ s.available }}</td><td class="num">{{ s.rented }}</td><td class="num">{% if s.repair %}<span class="badge err">{{ s.repair }}</span>{% else %}0{% endif %}</td></tr>{% endfor %}</table></div>
+</div>
+<div class="card"><h2>Інвентар у прокаті</h2><table><tr><th>Інв. №</th><th>Предмет</th><th>Клієнт</th><th>Видано</th><th>Повернути до</th><th class="num">Застава</th><th>Повернення</th></tr>
+{% for r in active %}<tr><td>{{ r.item.inventory_number }}</td><td>{{ r.item.name }}</td><td>{{ r.client.full_name }}</td><td>{{ r.issued_at.strftime('%d.%m %H:%M') }}</td>
+  <td>{% if r.id in overdue_ids %}<span class="badge err">{{ r.due_at.strftime('%d.%m %H:%M') }} - прострочено</span>{% else %}{{ r.due_at.strftime('%d.%m %H:%M') }}{% endif %}</td><td class="num">{{ '%.0f'|format(r.deposit) }}</td>
+  <td><form class="row" method="post" action="/inventory/return/{{ r.id }}"><select name="condition"><option value="good">справний</option><option value="worn">зношений</option><option value="broken">несправний</option></select><button class="btn sec sm">Прийняти</button></form></td></tr>
+{% else %}<tr><td colspan="7" class="muted">Немає</td></tr>{% endfor %}</table></div>
+<div class="grid g2">
+<div class="card"><h2>Каталог</h2><table><tr><th>Інв. №</th><th>Найменування</th><th>Стан</th><th>Статус</th><th class="num">Ціна/год</th></tr>
+{% for i in items %}<tr><td class="nowrap">{{ i.inventory_number }}</td><td>{{ i.name }}</td><td><span class="badge {{ cond[i.condition.value][0] }}">{{ cond[i.condition.value][1] }}</span></td><td class="nowrap"><span class="badge {{ stat[i.status.value][0] }}">{{ stat[i.status.value][1] }}</span></td><td class="num">{{ '%.0f'|format(i.rental_price) }}</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>Заявки постачальникам</h2>
+<form method="post" action="/inventory/supply" class="row" style="margin-bottom:10px"><select name="kind"><option value="purchase">закупівля</option><option value="repair">ремонт</option></select>
+  <input name="item_name" placeholder="Найменування" required><input name="quantity" type="number" value="1" style="width:56px"><input name="supplier" placeholder="Постачальник"><button class="btn sm">Створити</button></form>
+<table><tr><th>Дата</th><th>Тип</th><th>Найменування</th><th class="num">К-сть</th><th>Статус</th></tr>
+{% for q in requests %}<tr><td>{{ q.created_at.strftime('%d.%m') }}</td><td>{{ 'ремонт' if q.kind == 'repair' else 'закупівля' }}</td><td>{{ q.item_name }}</td><td class="num">{{ q.quantity }}</td><td><span class="badge warn">{{ 'нова' if q.status == 'new' else q.status }}</span></td></tr>{% else %}<tr><td class="muted">Заявок немає</td></tr>{% endfor %}</table></div>
+</div>
+{% endblock %}

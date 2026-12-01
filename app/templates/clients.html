@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block content %}
+<h1>Клієнти</h1>
+<div class="grid" style="grid-template-columns: 2fr 1fr">
+<div class="card">
+  <form class="row" method="get"><div><label>Пошук за ПІБ, телефоном або карткою</label><input name="q" value="{{ q }}" size="34"></div><button class="btn">Знайти</button></form>
+  <table style="margin-top:12px"><tr><th>Картка</th><th>ПІБ</th><th>Телефон</th><th>Мед. довідка</th><th>Статус</th></tr>
+  {% for c in clients %}<tr><td>{{ c.card_number }}</td><td><a href="/clients/{{ c.id }}">{{ c.full_name }}</a></td><td>{{ c.phone }}</td>
+    <td>{% if c.medical_cert_until %}до {{ c.medical_cert_until.strftime('%d.%m.%Y') }}{% else %}<span class="muted">-</span>{% endif %}</td>
+    <td>{% if c.is_active %}<span class="badge ok">активний</span>{% else %}<span class="badge">деактивовано</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Нічого не знайдено</td></tr>{% endfor %}</table>
+</div>
+<div class="card"><h2>Реєстрація клієнта</h2>
+  <form method="post" action="/clients">
+    <label>Прізвище та ім'я</label><input name="full_name" required style="width:100%;margin-bottom:8px">
+    <label>Телефон</label><input name="phone" placeholder="+380..." required style="width:100%;margin-bottom:8px">
+    <label>E-mail</label><input name="email" type="email" style="width:100%;margin-bottom:8px">
+    <label>Дата народження</label><input name="birth_date" type="date" style="width:100%;margin-bottom:8px">
+    <label style="color:var(--ink);margin:6px 0 12px"><input type="checkbox" name="consent" value="true"> Згода на обробку персональних даних</label>
+    <button class="btn">Зареєструвати</button>
+  </form></div>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block content %}
+<h1>Звіти{% if popular is defined %} та аналітика{% endif %}</h1>
+<div class="card"><form class="row" method="get">
+{% if popular is defined %}<div><label>З</label><input type="date" name="date_from" value="{{ date_from }}"></div><div><label>По</label><input type="date" name="date_to" value="{{ date_to }}"></div><button class="btn">Сформувати</button>{% else %}<span class="muted">Денний звіт за {{ date_from.strftime('%d.%m.%Y') }}</span>{% endif %}
+<a class="btn sec" href="/reports/export.xlsx?date_from={{ date_from }}&date_to={{ date_to }}">Експорт у XLSX</a></form></div>
+{% set mx = (report.by_service.values()|max) if report.by_service else 1 %}
+<div class="grid g2">
+<div class="card"><h2>Виручка за {{ date_from.strftime('%d.%m.%Y') }}{% if date_to != date_from %} - {{ date_to.strftime('%d.%m.%Y') }}{% endif %}: {{ '%.2f'|format(report.total) }} грн</h2>
+<table>{% for k, v in report.by_service.items() %}<tr><td style="width:40%">{{ k }}</td><td><div class="bar" style="width:{{ (100*v/mx)|round }}%"></div></td><td class="num">{{ '%.2f'|format(v) }}</td></tr>{% endfor %}</table>
+<p class="muted">Платежів: {{ report.count }}. {% for k, v in report.by_method.items() %}{{ k }}: {{ '%.0f'|format(v) }} грн. {% endfor %}</p></div>
+{% if load is defined %}<div class="card"><h2>Завантаженість зон</h2><table><tr><th>Зона</th><th class="num">Зайнято, год</th><th style="width:45%">Завантаженість</th></tr>
+{% for z in load %}<tr><td>{{ z.zone }}</td><td class="num">{{ z.busy_hours }}</td><td><div class="bar" style="width:{{ z.load if z.load < 100 else 100 }}%;display:inline-block;vertical-align:middle"></div> {{ z.load }}%</td></tr>{% endfor %}</table></div>{% endif %}
+</div>
+{% if popular is defined %}<div class="card"><h2>Найпопулярніші послуги</h2><table><tr><th>Послуга</th><th class="num">Використань</th><th class="num">Частка, %</th><th style="width:35%"></th></tr>
+{% set pm = popular[0].count if popular else 1 %}
+{% for r in popular %}<tr><td>{{ r.service }}</td><td class="num">{{ r.count }}</td><td class="num">{{ r.share }}</td><td><div class="bar" style="width:{{ (100*r.count/pm)|round }}%"></div></td></tr>{% else %}<tr><td class="muted">Немає даних</td></tr>{% endfor %}</table></div>
+{% if report.by_day|length > 1 %}<div class="card"><h2>Виручка за днями</h2><table>{% set dm = report.by_day.values()|max %}{% for d, v in report.by_day.items() %}<tr><td style="width:15%">{{ d.strftime('%d.%m') }}</td><td><div class="bar" style="width:{{ (100*v/dm)|round }}%"></div></td><td class="num" style="width:15%">{{ '%.0f'|format(v) }}</td></tr>{% endfor %}</table></div>{% endif %}{% endif %}
+{% endblock %}

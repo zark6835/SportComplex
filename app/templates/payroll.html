@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block content %}
+<h1>Оплата тренерів</h1>
+<div class="card"><form class="row" method="get"><div><label>З</label><input type="date" name="date_from" value="{{ date_from }}"></div>
+<div><label>По</label><input type="date" name="date_to" value="{{ date_to }}"></div><button class="btn">Розрахувати</button></form></div>
+{% for r in reports %}<div class="card"><h2>{{ r.trainer.full_name }} <span class="muted">- {{ r.trainer.specialization }}; ставки: інд. {{ '%.0f'|format(r.trainer.rate_individual) }} / груп. {{ '%.0f'|format(r.trainer.rate_group) }} грн/год</span></h2>
+<table><tr><th>Дата</th><th>Заняття</th><th class="num">Год</th><th class="num">Присутні</th><th class="num">Ставка</th><th class="num">Сума, грн</th></tr>
+{% for row in r.rows %}<tr><td>{{ row.session.start.strftime('%d.%m %H:%M') }}</td><td>{{ row.session.title }}</td><td class="num">{{ row.hours }}</td><td class="num">{{ row.attended }}</td><td class="num">{{ '%.0f'|format(row.rate) }}</td><td class="num">{{ '%.2f'|format(row.amount) }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">Підтверджених занять за період немає</td></tr>{% endfor %}
+<tr><th colspan="5">Разом за {{ r.sessions }} занять</th><th class="num">{{ '%.2f'|format(r.total) }}</th></tr></table></div>{% endfor %}
+{% endblock %}
